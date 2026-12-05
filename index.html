@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arquivo de Entrevistas — Acervo Sonoro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            studio: {
+              950: '#090b10',
+              900: '#0f131a',
+              800: '#171d27',
+              700: '#232c3b',
+              600: '#334054',
+              accent: '#10b981',
+              accentHover: '#059669',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090b10;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f131a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232c3b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334054;
+    }
+
+    input[type="range"].audio-seek {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].audio-seek::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #232c3b;
+    }
+    input[type="range"].audio-seek::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -4px;
+      background-color: #10b981;
+      height: 14px;
+      width: 14px;
+      border-radius: 50%;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].audio-seek:hover::-webkit-slider-thumb {
+      transform: scale(1.2);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-studio-950 text-slate-100 selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Notificações Toast -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal de Confirmação -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-studio-900 border border-studio-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-semibold text-white">Confirmar ação</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-300 leading-relaxed mb-6">Tem certeza que deseja prosseguir?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-slate-200 text-sm font-medium transition">
+          Cancelar
+        </button>
+        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition shadow-lg shadow-rose-900/30">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Edição -->
+  <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-studio-900 border border-studio-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-white">Editar Entrevista</h3>
+        <button id="edit-close-btn" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="edit-audio-form" class="space-y-4">
+        <input type="hidden" id="edit-audio-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <div class="sm:col-span-1">
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">Ordem (#)</label>
+            <input type="number" id="edit-audio-order" min="1" max="999" required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-studio-800 border border-studio-700 text-white text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">Título da Entrevista</label>
+            <input type="text" id="edit-audio-title" maxlength="140" required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-studio-800 border border-studio-700 text-white text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">Descrição ou Entrevistado (opcional)</label>
+          <textarea id="edit-audio-desc" rows="3" maxlength="500"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-studio-800 border border-studio-700 text-white text-sm focus:outline-none focus:border-emerald-500 resize-none"></textarea>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" id="edit-cancel-btn" class="px-4 py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-slate-200 text-sm font-medium transition">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition shadow-lg shadow-emerald-900/30">
+            Salvar Alterações
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cabeçalho -->
+  <header class="sticky top-0 z-30 bg-studio-950/90 backdrop-blur-md border-b border-studio-800/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <a href="#/" id="brand-link" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/60 group-hover:scale-105 transition">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Arquivo de Entrevistas</h1>
+          <p class="text-xs text-slate-400">Acervo Sonoro • Reprodução & Download</p>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span id="audio-count-badge" class="px-3 py-1.5 rounded-full bg-studio-800/90 border border-studio-700 text-xs font-medium text-emerald-400">
+          0 áudios
+        </span>
+        <button id="nav-back-public-btn" class="hidden px-3.5 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs sm:text-sm font-medium text-slate-200 transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          <span>Voltar ao Acervo</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8">
+
+    <!-- =====================================================================
+         VISÃO 1: PÁGINA PÚBLICA (/)
+         ===================================================================== -->
+    <section id="public-view" class="space-y-6">
+      <div class="bg-gradient-to-br from-studio-900 via-studio-900 to-studio-800/70 border border-studio-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Acervo Aberto
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Registros e Entrevistas em Áudio</h2>
+            <p class="text-sm text-slate-400 leading-relaxed">
+              Escute cada entrevista diretamente na página ou clique em baixar para salvar o arquivo original no seu dispositivo.
+            </p>
+          </div>
+
+          <div class="w-full md:w-72">
+            <label for="search-input" class="sr-only">Buscar entrevista</label>
+            <div class="relative">
+              <input type="text" id="search-input" placeholder="Buscar por título, assunto ou número..."
+                class="w-full pl-10 pr-4 py-3 rounded-xl bg-studio-950/90 border border-studio-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition" />
+              <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Estado Vazio -->
+      <div id="public-empty" class="hidden bg-studio-900/60 border border-studio-800 rounded-2xl p-12 text-center space-y-3">
+        <div class="w-14 h-14 rounded-2xl bg-studio-800 border border-studio-700 flex items-center justify-center mx-auto text-slate-400">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-semibold text-white">Nenhuma entrevista publicada ainda</h3>
+        <p class="text-sm text-slate-400 max-w-md mx-auto">
+          As gravações adicionadas ao acervo aparecerão listadas aqui para escuta e download.
+        </p>
+      </div>
+
+      <!-- Lista de Entrevistas -->
+      <div id="public-audio-list" class="space-y-4"></div>
+    </section>
+
+    <!-- =====================================================================
+         VISÃO 2: ÁREA PROTEGIDA DE UPLOAD (/uploadaudio)
+         ===================================================================== -->
+    <section id="upload-view" class="hidden space-y-6">
+
+      <!-- Barra de Status de Segurança -->
+      <div class="bg-studio-900 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base font-semibold text-white">Área Restrita de Upload (<code class="text-emerald-400 text-xs">/uploadaudio</code>)</h2>
+            <p id="security-status-text" class="text-xs text-slate-400">Acesso protegido por derivação PBKDF2-SHA256</p>
+          </div>
+        </div>
+        <button id="lock-session-btn" class="hidden px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-medium transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span>Bloquear / Sair</span>
+        </button>
+      </div>
+
+      <!-- Cartão de Autenticação (Senha Única Fixa via PBKDF2) -->
+      <div id="security-gate-card" class="max-w-md mx-auto bg-studio-900 border border-studio-800 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+        <div class="text-center space-y-2">
+          <div class="w-12 h-12 rounded-2xl bg-studio-800 border border-studio-700 flex items-center justify-center mx-auto text-emerald-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-bold text-white">Acesso Restrito</h3>
+          <p class="text-sm text-slate-400">
+            Digite a senha de segurança para liberar o envio e o gerenciamento de entrevistas.
+          </p>
+        </div>
+
+        <!-- Aviso de Bloqueio Temporário (Anti-Força Bruta) -->
+        <div id="lockout-banner" class="hidden p-4 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs leading-relaxed">
+          Muitas tentativas incorretas. Por segurança, aguarde <span id="lockout-timer" class="font-bold">30</span> segundos antes de tentar novamente.
+        </div>
+
+        <form id="unlock-vault-form" class="space-y-4">
+          <div>
+            <label for="unlock-password-input" class="block text-xs font-medium text-slate-300 mb-1.5">Senha de Acesso</label>
+            <div class="relative">
+              <input type="password" id="unlock-password-input" required autocomplete="current-password"
+                placeholder="Digite a senha mestra..."
+                class="w-full pl-4 pr-11 py-3 rounded-xl bg-studio-950 border border-studio-700 text-white text-sm focus:outline-none focus:border-emerald-500" />
+              <button type="button" id="toggle-pwd-visibility" class="absolute right-3 top-3 text-slate-400 hover:text-slate-200 p-0.5" title="Mostrar ou ocultar senha">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <button type="submit" id="unlock-vault-btn"
+            class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition shadow-lg shadow-emerald-950/50">
+            Desbloquear Painel
+          </button>
+        </form>
+
+        <div class="pt-3 border-t border-studio-800 flex items-center justify-between text-[11px] text-slate-500">
+          <span>PBKDF2-SHA256 (150k iter.)</span>
+          <span>Bloqueio Automático Ativo</span>
+        </div>
+      </div>
+
+      <!-- Painel Administrativo Desbloqueado -->
+      <div id="admin-workspace" class="hidden space-y-8">
+
+        <!-- Zona de Upload Múltiplo -->
+        <div class="bg-studio-900 border border-studio-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-bold text-white">Enviar Áudios das Entrevistas</h3>
+              <p class="text-xs text-slate-400">
+                Selecione todos os seus 20 áudios de uma vez. Validação binária automática (Magic Bytes) e armazenamento local persistente.
+              </p>
+            </div>
+            <span class="text-xs px-3 py-1 rounded-full bg-studio-800 border border-studio-700 text-slate-300 self-start sm:self-auto">
+              MP3 • WAV • OGG • M4A • AAC • FLAC
+            </span>
+          </div>
+
+          <div id="dropzone" class="border-2 border-dashed border-studio-700 hover:border-emerald-500/70 bg-studio-950/60 rounded-2xl p-8 text-center transition cursor-pointer group">
+            <input type="file" id="audio-file-input" multiple accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,audio/*" class="hidden" />
+            <div class="w-14 h-14 rounded-2xl bg-studio-800 group-hover:bg-emerald-500/15 border border-studio-700 group-hover:border-emerald-500/40 flex items-center justify-center mx-auto mb-4 text-slate-300 group-hover:text-emerald-400 transition">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-white mb-1">
+              Clique para selecionar os áudios ou arraste os arquivos para cá
+            </p>
+            <p class="text-xs text-slate-400">
+              Suporta envio em lote de 20 ou mais faixas simultaneamente
+            </p>
+          </div>
+
+          <!-- Fila de Envio -->
+          <div id="upload-queue-wrapper" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-sm font-semibold text-white">Arquivos Selecionados (<span id="queue-count">0</span>)</h4>
+              <div class="flex gap-2">
+                <button type="button" id="clear-queue-btn" class="px-3 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-xs text-slate-300 transition">
+                  Limpar Fila
+                </button>
+                <button type="button" id="start-upload-btn" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition shadow-lg shadow-emerald-950/50">
+                  Salvar no Acervo
+                </button>
+              </div>
+            </div>
+            <div id="upload-queue-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Gerenciamento e Backup -->
+        <div class="bg-studio-900 border border-studio-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-bold text-white">Entrevistas Publicadas</h3>
+              <p id="storage-usage-text" class="text-xs text-slate-400">Calculando espaço utilizado...</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="export-backup-btn" class="px-3.5 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-medium text-slate-200 transition">
+                Exportar Backup (.json)
+              </button>
+              <label class="px-3.5 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-medium text-slate-200 transition cursor-pointer">
+                Importar Backup
+                <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" />
+              </label>
+              <a href="#/" id="view-public-link" class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-xs font-medium text-emerald-300 transition">
+                Ver Página Pública ↗
+              </a>
+            </div>
+          </div>
+
+          <div id="admin-audio-list" class="space-y-3"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="border-t border-studio-800/80 bg-studio-950 py-6 mt-12">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <p>Arquivo de Entrevistas • Acervo Digital</p>
+      <div class="flex items-center gap-4">
+        <a href="#/" id="footer-home-link" class="hover:text-slate-300 transition">Início</a>
+        <span>•</span>
+        <a href="#/uploadaudio" id="footer-upload-link" class="hover:text-emerald-400 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span>Área de Upload</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. SEGURANÇA CRIPTOGRÁFICA (ZERO SENHA EM TEXTO PLANO NO CÓDIGO)
+    //    Derivação PBKDF2-SHA256 com 150.000 iterações e Salt de 128 bits
+    // =========================================================================
+    const VAULT_SALT_HEX = "9f4b2c8e1a7d3056c8e2b4f901a3d57b";
+    const VAULT_EXPECTED_HASH_HEX = "5b94c8a68ed91f14e5502988d7c6b9b4958fcba9a2f7ea1f1f727bb01c3a67c5";
+    const PBKDF2_ITERATIONS = 150000;
+
+    let isVaultUnlocked = false;
+    let failedAttempts = 0;
+    let lockoutUntil = 0;
+    let lockoutTimerId = null;
+    let inactivityTimerId = null;
+    const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutos
+
+    function hexToUint8Array(hex) {
+      const bytes = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < hex.length; i += 2) {
+        bytes[i / 2] = parseInt(hex.substring(i, i + 2), 16);
+      }
+      return bytes;
+    }
+
+    function uint8ArrayToHex(bytes) {
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    /**
+     * Comparação em tempo constante (evita ataques de temporização / timing attacks)
+     */
+    function constantTimeEqualHex(a, b) {
+      if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) {
+        return false;
+      }
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) {
+        diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+      }
+      return diff === 0;
+    }
+
+    /**
+     * Deriva o hash PBKDF2-SHA256 da senha digitada usando Web Crypto API nativa
+     */
+    async function derivePBKDF2Hex(password) {
+      const encoder = new TextEncoder();
+      const baseKey = await window.crypto.subtle.importKey(
+        "raw",
+        encoder.encode(password),
+        { name: "PBKDF2" },
+        false,
+        ["deriveBits"]
+      );
+      const derivedBits = await window.crypto.subtle.deriveBits(
+        {
+          name: "PBKDF2",
+          salt: hexToUint8Array(VAULT_SALT_HEX),
+          iterations: PBKDF2_ITERATIONS,
+          hash: "SHA-256"
+        },
+        baseKey,
+        256
+      );
+      return uint8ArrayToHex(new Uint8Array(derivedBits));
+    }
+
+    function resetInactivityTimer() {
+      if (inactivityTimerId) clearTimeout(inactivityTimerId);
+      if (isVaultUnlocked) {
+        inactivityTimerId = setTimeout(() => {
+          lockVault("Sessão bloqueada automaticamente após 15 minutos de inatividade.");
+        }, INACTIVITY_TIMEOUT_MS);
+      }
+    }
+
+    ["click", "keydown", "mousemove", "touchstart"].forEach((evt) => {
+      document.addEventListener(evt, resetInactivityTimer, { passive: true });
+    });
+
+    // =========================================================================
+    // 2. BANCO DE DADOS LOCAL DE ALTA CAPACIDADE (INDEXEDDB)
+    //    Suporta dezenas de arquivos de áudio completos sem limite de 5MB
+    // =========================================================================
+    const DB_NAME = "ArquivoEntrevistasDB";
+    const DB_VERSION = 1;
+    const STORE_NAME = "interviews";
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: "id" });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function dbGetAllInterviews() {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const items = req.result || [];
+          items.sort((a, b) => {
+            const ord = (Number(a.order) || 999) - (Number(b.order) || 999);
+            return ord !== 0 ? ord : (a.createdAt || 0) - (b.createdAt || 0);
+          });
+          resolve(items);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbPutInterview(record) {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.put(record);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbDeleteInterview(id) {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // =========================================================================
+    // 3. ESTADO E UTILITÁRIOS DE SEGURANÇA (ANTI-XSS & MAGIC BYTES)
+    // =========================================================================
+    let interviewsList = [];
+    let pendingUploadQueue = [];
+    let activeAudioElement = null;
+    let activeAudioId = null;
+    let activeObjectUrls = new Map();
+
+    function sanitizeText(str, maxLen = 200) {
+      if (typeof str !== "string") return "";
+      return str
+        .replace(/[<>]/g, "")
+        .replace(/javascript:/gi, "")
+        .replace(/on\w+=/gi, "")
+        .trim()
+        .slice(0, maxLen);
+    }
+
+    async function validateAudioFileSecurity(file) {
+      const allowedExtensions = ["mp3", "wav", "ogg", "m4a", "aac", "flac"];
+      const fileName = file.name || "";
+      const ext = fileName.split(".").pop()?.toLowerCase() || "";
+
+      if (!allowedExtensions.includes(ext)) {
+        return {
+          valid: false,
+          reason: `Formato ".${ext}" não permitido. Use MP3, WAV, OGG, M4A, AAC ou FLAC.`
+        };
+      }
+
+      if (file.size === 0) {
+        return { valid: false, reason: "Arquivo vazio (0 bytes)." };
+      }
+
+      const maxBytes = 150 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        return { valid: false, reason: "O arquivo excede o limite de 150 MB." };
+      }
+
+      const headerBuffer = await file.slice(0, 16).arrayBuffer();
+      const bytes = new Uint8Array(headerBuffer);
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+
+      const isID3 = hex.startsWith("494433"); // MP3 ID3
+      const isMP3OrADTS = bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0; // MP3 / AAC ADTS
+      const isRIFF = hex.startsWith("52494646"); // WAV
+      const isOGG = hex.startsWith("4f676753"); // OGG
+      const isFLAC = hex.startsWith("664c6143"); // FLAC
+      const isM4A = hex.slice(8, 16) === "66747970"; // M4A/MP4 ftyp
+
+      if (!isID3 && !isMP3OrADTS && !isRIFF && !isOGG && !isFLAC && !isM4A) {
+        return {
+          valid: false,
+          reason: "Assinatura binária inválida: o arquivo não é um áudio válido."
+        };
+      }
+
+      return { valid: true };
+    }
+
+    function formatDuration(seconds) {
+      if (!isFinite(seconds) || seconds < 0) return "00:00";
+      const hrs = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      const secs = Math.floor(seconds % 60);
+      if (hrs > 0) {
+        return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      }
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes) return "0 KB";
+      const mb = bytes / (1024 * 1024);
+      if (mb >= 1) return `${mb.toFixed(1)} MB`;
+      return `${(bytes / 1024).toFixed(0)} KB`;
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+
+      const styles = {
+        success: "bg-studio-900 border-emerald-500/50 text-emerald-200",
+        error: "bg-studio-900 border-rose-500/50 text-rose-200",
+        info: "bg-studio-900 border-studio-700 text-slate-200"
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-xl border shadow-2xl text-sm transition-all duration-300 ${styles[type] || styles.info}`;
+      const textSpan = document.createElement("span");
+      textSpan.className = "leading-snug";
+      textSpan.textContent = sanitizeText(message, 250);
+      toast.appendChild(textSpan);
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(-8px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    function openConfirmModal(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("confirm-modal");
+        document.getElementById("confirm-title").textContent = title;
+        document.getElementById("confirm-message").textContent = message;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+
+        const cleanup = (result) => {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+          document.getElementById("confirm-ok-btn").onclick = null;
+          document.getElementById("confirm-cancel-btn").onclick = null;
+          resolve(result);
+        };
+
+        document.getElementById("confirm-ok-btn").onclick = () => cleanup(true);
+        document.getElementById("confirm-cancel-btn").onclick = () => cleanup(false);
+      });
+    }
+
+    // =========================================================================
+    // 4. ROTEAMENTO SPA (/ e /uploadaudio ou #/uploadaudio)
+    // =========================================================================
+    function isUploadRoute() {
+      const path = window.location.pathname.toLowerCase();
+      const hash = window.location.hash.toLowerCase();
+      return path.endsWith("/uploadaudio") || hash === "#/uploadaudio" || hash === "#uploadaudio";
+    }
+
+    function navigateTo(route) {
+      if (route === "/uploadaudio") {
+        window.location.hash = "#/uploadaudio";
+        try {
+          window.history.pushState({}, "", "/uploadaudio");
+        } catch (_) {}
+      } else {
+        window.location.hash = "#/";
+        try {
+          window.history.pushState({}, "", "/");
+        } catch (_) {}
+      }
+      handleRouteChange();
+    }
+
+    function handleRouteChange() {
+      const publicView = document.getElementById("public-view");
+      const uploadView = document.getElementById("upload-view");
+      const backBtn = document.getElementById("nav-back-public-btn");
+
+      if (isUploadRoute()) {
+        if (activeAudioElement) {
+          activeAudioElement.pause();
+        }
+        publicView.classList.add("hidden");
+        uploadView.classList.remove("hidden");
+        backBtn.classList.remove("hidden");
+        updateVaultUI();
+      } else {
+        uploadView.classList.add("hidden");
+        publicView.classList.remove("hidden");
+        backBtn.classList.add("hidden");
+        renderPublicAudioList();
+      }
+    }
+
+    window.addEventListener("hashchange", handleRouteChange);
+    window.addEventListener("popstate", handleRouteChange);
+
+    document.getElementById("brand-link").addEventListener("click", (e) => {
+      e.preventDefault();
+      navigateTo("/");
+    });
+    document.getElementById("footer-home-link").addEventListener("click", (e) => {
+      e.preventDefault();
+      navigateTo("/");
+    });
+    document.getElementById("view-public-link").addEventListener("click", (e) => {
+      e.preventDefault();
+      navigateTo("/");
+    });
+    document.getElementById("nav-back-public-btn").addEventListener("click", () => navigateTo("/"));
+    document.getElementById("footer-upload-link").addEventListener("click", (e) => {
+      e.preventDefault();
+      navigateTo("/uploadaudio");
+    });
+
+    // =========================================================================
+    // 5. CONTROLE DE ACESSO DO COFRE (/uploadaudio)
+    // =========================================================================
+    function updateVaultUI() {
+      const gateCard = document.getElementById("security-gate-card");
+      const adminWorkspace = document.getElementById("admin-workspace");
+      const lockBtn = document.getElementById("lock-session-btn");
+      const statusText = document.getElementById("security-status-text");
+
+      if (isVaultUnlocked) {
+        gateCard.classList.add("hidden");
+        adminWorkspace.classList.remove("hidden");
+        lockBtn.classList.remove("hidden");
+        statusText.textContent = "Sessão autenticada • Proteção PBKDF2-SHA256 ativa";
+        renderAdminAudioList();
+        resetInactivityTimer();
+      } else {
+        gateCard.classList.remove("hidden");
+        adminWorkspace.classList.add("hidden");
+        lockBtn.classList.add("hidden");
+        statusText.textContent = "Cofre bloqueado • Senha obrigatória";
+      }
+    }
+
+    function lockVault(reasonMsg = "Sessão bloqueada com segurança.") {
+      isVaultUnlocked = false;
+      pendingUploadQueue = [];
+      renderUploadQueue();
+      if (inactivityTimerId) clearTimeout(inactivityTimerId);
+      showToast(reasonMsg, "info");
+      updateVaultUI();
+    }
+
+    document.getElementById("lock-session-btn").addEventListener("click", () => lockVault());
+
+    document.getElementById("toggle-pwd-visibility").addEventListener("click", () => {
+      const input = document.getElementById("unlock-password-input");
+      input.type = input.type === "password" ? "text" : "password";
+    });
+
+    document.getElementById("unlock-vault-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      if (Date.now() < lockoutUntil) {
+        showToast("Aguarde o fim do bloqueio temporário.", "error");
+        return;
+      }
+
+      const pwdInput = document.getElementById("unlock-password-input");
+      const enteredPassword = pwdInput.value;
+      const btn = document.getElementById("unlock-vault-btn");
+
+      btn.disabled = true;
+      btn.textContent = "Verificando criptografia...";
+
+      try {
+        const derivedHex = await derivePBKDF2Hex(enteredPassword);
+        if (constantTimeEqualHex(derivedHex, VAULT_EXPECTED_HASH_HEX)) {
+          failedAttempts = 0;
+          isVaultUnlocked = true;
+          pwdInput.value = "";
+          showToast("Acesso autorizado com sucesso!", "success");
+          updateVaultUI();
+        } else {
+          failedAttempts += 1;
+          pwdInput.value = "";
+          if (failedAttempts >= 3) {
+            const penaltySeconds = Math.min(300, 30 * Math.pow(2, failedAttempts - 3));
+            triggerLockout(penaltySeconds);
+          } else {
+            showToast(`Senha incorreta (${failedAttempts}/3 tentativas).`, "error");
+          }
+        }
+      } catch (err) {
+        console.error("Erro na verificação criptográfica:", err);
+        showToast("Erro ao processar verificação de segurança.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Desbloquear Painel";
+      }
+    });
+
+    function triggerLockout(seconds) {
+      lockoutUntil = Date.now() + seconds * 1000;
+      const banner = document.getElementById("lockout-banner");
+      const timerSpan = document.getElementById("lockout-timer");
+      const btn = document.getElementById("unlock-vault-btn");
+
+      banner.classList.remove("hidden");
+      btn.disabled = true;
+      timerSpan.textContent = String(seconds);
+
+      if (lockoutTimerId) clearInterval(lockoutTimerId);
+      lockoutTimerId = setInterval(() => {
+        const left = Math.ceil((lockoutUntil - Date.now()) / 1000);
+        if (left <= 0) {
+          clearInterval(lockoutTimerId);
+          banner.classList.add("hidden");
+          btn.disabled = false;
+        } else {
+          timerSpan.textContent = String(left);
+        }
+      }, 1000);
+    }
+
+    // =========================================================================
+    // 6. UPLOAD EM LOTE E VALIDAÇÃO DE ÁUDIO
+    // =========================================================================
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("audio-file-input");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("border-emerald-500", "bg-emerald-500/5");
+    });
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("border-emerald-500", "bg-emerald-500/5");
+    });
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("border-emerald-500", "bg-emerald-500/5");
+      if (e.dataTransfer?.files?.length) {
+        handleSelectedFiles(e.dataTransfer.files);
+      }
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files?.length) {
+        handleSelectedFiles(e.target.files);
+        fileInput.value = "";
+      }
+    });
+
+    async function handleSelectedFiles(fileList) {
+      if (!isVaultUnlocked) {
+        showToast("Desbloqueie o painel primeiro.", "error");
+        return;
+      }
+
+      const files = Array.from(fileList);
+      let nextOrder = interviewsList.length + pendingUploadQueue.length + 1;
+
+      for (const file of files) {
+        const validation = await validateAudioFileSecurity(file);
+        if (!validation.valid) {
+          showToast(`Rejeitado (${sanitizeText(file.name, 40)}): ${validation.reason}`, "error");
+          continue;
+        }
+
+        const cleanTitle = sanitizeText(file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " "), 120);
+
+        pendingUploadQueue.push({
+          id: crypto.randomUUID(),
+          file,
+          order: nextOrder++,
+          title: cleanTitle || `Entrevista #${nextOrder - 1}`,
+          description: "",
+          status: "ready"
+        });
+      }
+
+      renderUploadQueue();
+    }
+
+    function renderUploadQueue() {
+      const wrapper = document.getElementById("upload-queue-wrapper");
+      const listEl = document.getElementById("upload-queue-list");
+      const countEl = document.getElementById("queue-count");
+
+      if (pendingUploadQueue.length === 0) {
+        wrapper.classList.add("hidden");
+        listEl.innerHTML = "";
+        return;
+      }
+
+      wrapper.classList.remove("hidden");
+      countEl.textContent = String(pendingUploadQueue.length);
+      listEl.innerHTML = "";
+
+      pendingUploadQueue.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "p-3.5 rounded-xl bg-studio-950 border border-studio-800 space-y-2.5";
+
+        const topRow = document.createElement("div");
+        topRow.className = "flex flex-col sm:flex-row sm:items-center gap-2.5";
+
+        const orderWrapper = document.createElement("div");
+        orderWrapper.className = "flex items-center gap-2 shrink-0";
+        const hashLabel = document.createElement("span");
+        hashLabel.className = "text-xs text-slate-500";
+        hashLabel.textContent = "#";
+        const orderInput = document.createElement("input");
+        orderInput.type = "number";
+        orderInput.min = "1";
+        orderInput.max = "999";
+        orderInput.value = String(item.order);
+        orderInput.className = "w-16 px-2.5 py-1.5 rounded-lg bg-studio-900 border border-studio-700 text-xs text-white focus:outline-none focus:border-emerald-500";
+        orderInput.addEventListener("input", (e) => {
+          item.order = Math.max(1, parseInt(e.target.value, 10) || 1);
+        });
+        orderWrapper.append(hashLabel, orderInput);
+
+        const titleInput = document.createElement("input");
+        titleInput.type = "text";
+        titleInput.maxLength = 140;
+        titleInput.value = item.title;
+        titleInput.placeholder = "Título da entrevista";
+        titleInput.className = "flex-1 px-3 py-1.5 rounded-lg bg-studio-900 border border-studio-700 text-xs text-white focus:outline-none focus:border-emerald-500";
+        titleInput.addEventListener("input", (e) => {
+          item.title = sanitizeText(e.target.value, 140);
+        });
+
+        const rightInfo = document.createElement("div");
+        rightInfo.className = "flex items-center justify-between sm:justify-end gap-3";
+        const sizeBadge = document.createElement("span");
+        sizeBadge.className = "text-xs text-slate-400";
+        sizeBadge.textContent = formatFileSize(item.file.size);
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "text-slate-500 hover:text-rose-400 p-1 text-xs font-bold";
+        removeBtn.textContent = "✕";
+        removeBtn.title = "Remover da fila";
+        removeBtn.addEventListener("click", () => {
+          pendingUploadQueue = pendingUploadQueue.filter((q) => q.id !== item.id);
+          renderUploadQueue();
+        });
+
+        rightInfo.append(sizeBadge, removeBtn);
+        topRow.append(orderWrapper, titleInput, rightInfo);
+
+        const descInput = document.createElement("input");
+        descInput.type = "text";
+        descInput.maxLength = 300;
+        descInput.value = item.description;
+        descInput.placeholder = "Descrição breve ou nome do entrevistado (opcional)";
+        descInput.className = "w-full px-3 py-1.5 rounded-lg bg-studio-900 border border-studio-800 text-xs text-slate-300 placeholder-slate-600 focus:outline-none focus:border-emerald-500";
+        descInput.addEventListener("input", (e) => {
+          item.description = sanitizeText(e.target.value, 300);
+        });
+
+        card.append(topRow, descInput);
+        listEl.appendChild(card);
+      });
+    }
+
+    document.getElementById("clear-queue-btn").addEventListener("click", () => {
+      pendingUploadQueue = [];
+      renderUploadQueue();
+    });
+
+    function extractAudioDuration(blob) {
+      return new Promise((resolve) => {
+        const tempUrl = URL.createObjectURL(blob);
+        const audio = new Audio();
+        audio.preload = "metadata";
+        audio.onloadedmetadata = () => {
+          const dur = isFinite(audio.duration) ? audio.duration : 0;
+          URL.revokeObjectURL(tempUrl);
+          resolve(dur);
+        };
+        audio.onerror = () => {
+          URL.revokeObjectURL(tempUrl);
+          resolve(0);
+        };
+        audio.src = tempUrl;
+      });
+    }
+
+    document.getElementById("start-upload-btn").addEventListener("click", async () => {
+      if (!isVaultUnlocked || pendingUploadQueue.length === 0) return;
+
+      const btn = document.getElementById("start-upload-btn");
+      btn.disabled = true;
+      btn.textContent = "Salvando áudios...";
+
+      let savedCount = 0;
+
+      for (const item of pendingUploadQueue) {
+        try {
+          const duration = await extractAudioDuration(item.file);
+          const record = {
+            id: item.id,
+            order: Number(item.order) || 1,
+            title: sanitizeText(item.title, 140) || "Entrevista sem título",
+            description: sanitizeText(item.description, 500),
+            fileName: sanitizeText(item.file.name, 120),
+            mimeType: item.file.type || "audio/mpeg",
+            fileSize: item.file.size,
+            duration,
+            blob: item.file,
+            createdAt: Date.now()
+          };
+          await dbPutInterview(record);
+          savedCount++;
+        } catch (err) {
+          console.error("Erro ao gravar áudio no IndexedDB:", err);
+          showToast(`Falha ao salvar "${item.title}".`, "error");
+        }
+      }
+
+      pendingUploadQueue = [];
+      renderUploadQueue();
+      btn.disabled = false;
+      btn.textContent = "Salvar no Acervo";
+
+      if (savedCount > 0) {
+        showToast(`${savedCount} entrevista(s) salva(s) com segurança!`, "success");
+        await refreshInterviews();
+      }
+    });
+
+    // =========================================================================
+    // 7. RENDERIZAÇÃO PÚBLICA & PLAYER INTEGRADO
+    // =========================================================================
+    function getBlobObjectUrl(item) {
+      if (activeObjectUrls.has(item.id)) {
+        return activeObjectUrls.get(item.id);
+      }
+      if (item.blob instanceof Blob) {
+        const url = URL.createObjectURL(item.blob);
+        activeObjectUrls.set(item.id, url);
+        return url;
+      }
+      return "";
+    }
+
+    function renderPublicAudioList() {
+      const listEl = document.getElementById("public-audio-list");
+      const emptyEl = document.getElementById("public-empty");
+      const badgeEl = document.getElementById("audio-count-badge");
+      const searchTerm = (document.getElementById("search-input").value || "").toLowerCase().trim();
+
+      badgeEl.textContent = `${interviewsList.length} ${interviewsList.length === 1 ? "áudio" : "áudios"}`;
+
+      const filtered = interviewsList.filter((item) => {
+        if (!searchTerm) return true;
+        return (
+          (item.title || "").toLowerCase().includes(searchTerm) ||
+          (item.description || "").toLowerCase().includes(searchTerm) ||
+          String(item.order).includes(searchTerm)
+        );
+      });
+
+      listEl.innerHTML = "";
+
+      if (filtered.length === 0) {
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+
+      filtered.forEach((item) => {
+        const isPlaying = activeAudioId === item.id && activeAudioElement && !activeAudioElement.paused;
+        const orderStr = String(item.order || 1).padStart(2, "0");
+        const formattedDur = formatDuration(item.duration || 0);
+        const blobUrl = getBlobObjectUrl(item);
+
+        const article = document.createElement("article");
+        article.className = `bg-studio-900/90 hover:bg-studio-900 border ${isPlaying ? "border-emerald-500/60 shadow-lg shadow-emerald-950/30" : "border-studio-800"} rounded-2xl p-5 sm:p-6 transition`;
+
+        const container = document.createElement("div");
+        container.className = "flex flex-col lg:flex-row lg:items-center justify-between gap-4";
+
+        // Lado Esquerdo: Número + Título + Descrição
+        const infoGroup = document.createElement("div");
+        infoGroup.className = "flex items-start gap-4 flex-1 min-w-0";
+
+        const badge = document.createElement("div");
+        badge.className = `w-11 h-11 rounded-xl ${isPlaying ? "bg-emerald-500 text-studio-950" : "bg-studio-800 text-emerald-400 border border-studio-700"} flex items-center justify-center font-bold text-sm shrink-0 transition`;
+        badge.textContent = orderStr;
+
+        const textWrap = document.createElement("div");
+        textWrap.className = "min-w-0 flex-1 space-y-1";
+
+        const titleEl = document.createElement("h3");
+        titleEl.className = "text-base sm:text-lg font-semibold text-white truncate";
+        titleEl.textContent = item.title;
+
+        textWrap.appendChild(titleEl);
+
+        if (item.description) {
+          const descEl = document.createElement("p");
+          descEl.className = "text-xs sm:text-sm text-slate-400 line-clamp-2";
+          descEl.textContent = item.description;
+          textWrap.appendChild(descEl);
+        }
+
+        const metaEl = document.createElement("div");
+        metaEl.className = "flex flex-wrap items-center gap-3 text-xs text-slate-500 pt-0.5";
+        metaEl.textContent = `Duração: ${formattedDur} • Tamanho: ${formatFileSize(item.fileSize)}`;
+        textWrap.appendChild(metaEl);
+
+        infoGroup.append(badge, textWrap);
+
+        // Lado Direito: Player + Botão Download
+        const controlsGroup = document.createElement("div");
+        controlsGroup.className = "flex flex-col sm:flex-row items-stretch sm:items-center gap-3 lg:w-auto";
+
+        const playerBox = document.createElement("div");
+        playerBox.className = "flex items-center gap-3 bg-studio-950 border border-studio-800 rounded-xl px-3.5 py-2.5 flex-1 sm:min-w-[270px]";
+
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "w-9 h-9 rounded-full bg-emerald-500 hover:bg-emerald-400 text-studio-950 flex items-center justify-center shrink-0 transition shadow-md shadow-emerald-950/50";
+        playBtn.setAttribute("aria-label", isPlaying ? "Pausar" : "Reproduzir");
+        playBtn.innerHTML = isPlaying
+          ? `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`
+          : `<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
+        playBtn.addEventListener("click", () => toggleAudioPlayback(item.id));
+
+        const progressCol = document.createElement("div");
+        progressCol.className = "flex-1 flex flex-col gap-1 min-w-0";
+
+        const seekInput = document.createElement("input");
+        seekInput.type = "range";
+        seekInput.min = "0";
+        seekInput.max = "100";
+        seekInput.step = "0.1";
+        seekInput.value =
+          activeAudioId === item.id && activeAudioElement && isFinite(activeAudioElement.duration) && activeAudioElement.duration > 0
+            ? String((activeAudioElement.currentTime / activeAudioElement.duration) * 100)
+            : "0";
+        seekInput.className = "audio-seek w-full";
+        seekInput.setAttribute("data-seek-id", item.id);
+        seekInput.addEventListener("input", (e) => {
+          if (activeAudioId === item.id && activeAudioElement && isFinite(activeAudioElement.duration)) {
+            activeAudioElement.currentTime = (parseFloat(e.target.value) / 100) * activeAudioElement.duration;
+          }
+        });
+
+        const timeRow = document.createElement("div");
+        timeRow.className = "flex justify-between text-[11px] text-slate-400 font-mono";
+        const currSpan = document.createElement("span");
+        currSpan.id = `time-curr-${item.id}`;
+        currSpan.textContent =
+          activeAudioId === item.id && activeAudioElement ? formatDuration(activeAudioElement.currentTime) : "00:00";
+        const totSpan = document.createElement("span");
+        totSpan.id = `time-tot-${item.id}`;
+        totSpan.textContent = formattedDur;
+        timeRow.append(currSpan, totSpan);
+
+        progressCol.append(seekInput, timeRow);
+        playerBox.append(playBtn, progressCol);
+
+        // Botão Baixar
+        const downloadLink = document.createElement("a");
+        downloadLink.href = blobUrl;
+        downloadLink.download = item.fileName || `${orderStr}-${item.title}.mp3`;
+        downloadLink.className = "px-4 py-3 rounded-xl bg-studio-800 hover:bg-emerald-600 border border-studio-700 hover:border-emerald-500 text-slate-200 hover:text-white text-xs sm:text-sm font-medium transition flex items-center justify-center gap-2 shrink-0";
+        downloadLink.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Baixar</span>
+        `;
+
+        controlsGroup.append(playerBox, downloadLink);
+        container.append(infoGroup, controlsGroup);
+        article.appendChild(container);
+        listEl.appendChild(article);
+      });
+    }
+
+    function toggleAudioPlayback(id) {
+      const targetItem = interviewsList.find((i) => i.id === id);
+      if (!targetItem) return;
+
+      if (activeAudioId === id && activeAudioElement) {
+        if (activeAudioElement.paused) {
+          activeAudioElement.play().catch(() => showToast("Não foi possível reproduzir este áudio.", "error"));
+        } else {
+          activeAudioElement.pause();
+        }
+        renderPublicAudioList();
+        return;
+      }
+
+      if (activeAudioElement) {
+        activeAudioElement.pause();
+        activeAudioElement.src = "";
+      }
+
+      const blobUrl = getBlobObjectUrl(targetItem);
+      const audio = new Audio(blobUrl);
+      activeAudioElement = audio;
+      activeAudioId = id;
+
+      audio.addEventListener("timeupdate", () => {
+        const slider = document.querySelector(`.audio-seek[data-seek-id="${id}"]`);
+        const currEl = document.getElementById(`time-curr-${id}`);
+        const totEl = document.getElementById(`time-tot-${id}`);
+
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          if (slider) slider.value = String((audio.currentTime / audio.duration) * 100);
+          if (totEl) totEl.textContent = formatDuration(audio.duration);
+        }
+        if (currEl) currEl.textContent = formatDuration(audio.currentTime);
+      });
+
+      audio.addEventListener("ended", () => {
+        activeAudioId = null;
+        renderPublicAudioList();
+      });
+
+      audio
+        .play()
+        .then(() => renderPublicAudioList())
+        .catch(() => showToast("Erro ao reproduzir áudio.", "error"));
+    }
+
+    document.getElementById("search-input").addEventListener("input", renderPublicAudioList);
+
+    // =========================================================================
+    // 8. GERENCIAMENTO ADMINISTRATIVO, EDIÇÃO E BACKUP
+    // =========================================================================
+    function renderAdminAudioList() {
+      const listEl = document.getElementById("admin-audio-list");
+      const storageText = document.getElementById("storage-usage-text");
+
+      const totalBytes = interviewsList.reduce((acc, item) => acc + (item.fileSize || 0), 0);
+      storageText.textContent = `${interviewsList.length} entrevista(s) armazenada(s) • Total: ${formatFileSize(totalBytes)}`;
+
+      listEl.innerHTML = "";
+
+      if (interviewsList.length === 0) {
+        const emptyBox = document.createElement("div");
+        emptyBox.className = "p-8 rounded-xl bg-studio-950 border border-studio-800 text-center text-xs text-slate-400";
+        emptyBox.textContent = "Nenhuma entrevista salva ainda. Utilize a área de upload acima.";
+        listEl.appendChild(emptyBox);
+        return;
+      }
+
+      interviewsList.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "p-4 rounded-xl bg-studio-950 border border-studio-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+
+        const left = document.createElement("div");
+        left.className = "flex items-start gap-3 min-w-0";
+
+        const numTag = document.createElement("span");
+        numTag.className = "px-2.5 py-1 rounded-lg bg-studio-800 border border-studio-700 text-xs font-bold text-emerald-400 shrink-0";
+        numTag.textContent = `#${String(item.order || 1).padStart(2, "0")}`;
+
+        const meta = document.createElement("div");
+        meta.className = "min-w-0";
+        const t = document.createElement("h4");
+        t.className = "text-sm font-semibold text-white truncate";
+        t.textContent = item.title;
+        const d = document.createElement("p");
+        d.className = "text-xs text-slate-400 truncate";
+        d.textContent = item.description || "Sem descrição adicional";
+        const s = document.createElement("p");
+        s.className = "text-[11px] text-slate-500 mt-1";
+        s.textContent = `${formatDuration(item.duration || 0)} • ${formatFileSize(item.fileSize)}`;
+        meta.append(t, d, s);
+
+        left.append(numTag, meta);
+
+        const actions = document.createElement("div");
+        actions.className = "flex items-center gap-2 shrink-0 self-end sm:self-center";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "px-3 py-2 rounded-lg bg-studio-800 hover:bg-studio-700 text-xs font-medium text-slate-200 transition";
+        editBtn.textContent = "Editar";
+        editBtn.addEventListener("click", () => openEditModal(item.id));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "px-3 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-medium text-rose-300 transition";
+        delBtn.textContent = "Excluir";
+        delBtn.addEventListener("click", () => deleteInterview(item.id));
+
+        actions.append(editBtn, delBtn);
+        row.append(left, actions);
+        listEl.appendChild(row);
+      });
+    }
+
+    function openEditModal(id) {
+      const item = interviewsList.find((i) => i.id === id);
+      if (!item) return;
+
+      document.getElementById("edit-audio-id").value = item.id;
+      document.getElementById("edit-audio-order").value = item.order || 1;
+      document.getElementById("edit-audio-title").value = item.title || "";
+      document.getElementById("edit-audio-desc").value = item.description || "";
+
+      const modal = document.getElementById("edit-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById("edit-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    document.getElementById("edit-close-btn").addEventListener("click", closeEditModal);
+    document.getElementById("edit-cancel-btn").addEventListener("click", closeEditModal);
+
+    document.getElementById("edit-audio-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isVaultUnlocked) return;
+
+      const id = document.getElementById("edit-audio-id").value;
+      const item = interviewsList.find((i) => i.id === id);
+      if (!item) return;
+
+      item.order = Math.max(1, parseInt(document.getElementById("edit-audio-order").value, 10) || 1);
+      item.title = sanitizeText(document.getElementById("edit-audio-title").value, 140) || "Entrevista";
+      item.description = sanitizeText(document.getElementById("edit-audio-desc").value, 500);
+
+      await dbPutInterview(item);
+      closeEditModal();
+      showToast("Alterações salvas!", "success");
+      await refreshInterviews();
+    });
+
+    async function deleteInterview(id) {
+      if (!isVaultUnlocked) return;
+      const item = interviewsList.find((i) => i.id === id);
+      if (!item) return;
+
+      const ok = await openConfirmModal(
+        "Remover Entrevista",
+        `Deseja excluir permanentemente "${item.title}"?`
+      );
+      if (!ok) return;
+
+      if (activeObjectUrls.has(id)) {
+        URL.revokeObjectURL(activeObjectUrls.get(id));
+        activeObjectUrls.delete(id);
+      }
+
+      await dbDeleteInterview(id);
+      showToast("Entrevista removida.", "info");
+      await refreshInterviews();
+    }
+
+    // Exportar Backup completo
+    document.getElementById("export-backup-btn").addEventListener("click", async () => {
+      if (!isVaultUnlocked) return;
+      if (interviewsList.length === 0) {
+        showToast("Não há áudios para exportar.", "info");
+        return;
+      }
+
+      showToast("Gerando arquivo de backup...", "info");
+      const serialized = [];
+
+      for (const item of interviewsList) {
+        const base64Data = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(item.blob);
+        });
+        serialized.push({
+          id: item.id,
+          order: item.order,
+          title: item.title,
+          description: item.description,
+          fileName: item.fileName,
+          mimeType: item.mimeType,
+          fileSize: item.fileSize,
+          duration: item.duration,
+          createdAt: item.createdAt,
+          dataUrl: base64Data
+        });
+      }
+
+      const backupBlob = new Blob([JSON.stringify({ version: 1, exportedAt: Date.now(), items: serialized })], {
+        type: "application/json"
+      });
+      const url = URL.createObjectURL(backupBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup-entrevistas-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast("Backup exportado com sucesso!", "success");
+    });
+
+    // Importar Backup
+    document.getElementById("import-backup-input").addEventListener("change", async (e) => {
+      if (!isVaultUnlocked || !e.target.files?.length) return;
+      const file = e.target.files[0];
+      e.target.value = "";
+
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!Array.isArray(parsed.items)) throw new Error("Formato inválido");
+
+        for (const entry of parsed.items) {
+          const res = await fetch(entry.dataUrl);
+          const blob = await res.blob();
+          await dbPutInterview({
+            id: entry.id || crypto.randomUUID(),
+            order: Number(entry.order) || 1,
+            title: sanitizeText(entry.title, 140),
+            description: sanitizeText(entry.description, 500),
+            fileName: sanitizeText(entry.fileName, 120),
+            mimeType: entry.mimeType || "audio/mpeg",
+            fileSize: blob.size,
+            duration: Number(entry.duration) || 0,
+            blob,
+            createdAt: entry.createdAt || Date.now()
+          });
+        }
+
+        showToast(`${parsed.items.length} entrevista(s) restaurada(s)!`, "success");
+        await refreshInterviews();
+      } catch (err) {
+        console.error("Erro ao importar backup:", err);
+        showToast("Arquivo de backup inválido ou corrompido.", "error");
+      }
+    });
+
+    // =========================================================================
+    // 9. INICIALIZAÇÃO
+    // =========================================================================
+    async function refreshInterviews() {
+      interviewsList = await dbGetAllInterviews();
+      renderPublicAudioList();
+      if (isVaultUnlocked) {
+        renderAdminAudioList();
+      }
+    }
+
+    window.addEventListener("load", async () => {
+      await refreshInterviews();
+      handleRouteChange();
+    });
+  </script>
+</body>
+</html>
