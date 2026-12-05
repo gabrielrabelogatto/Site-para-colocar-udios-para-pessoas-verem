@@ -313,26 +313,26 @@
   <script>
     // Lista completa dos 20 entrevistados da pesquisa
     const ENTREVISTAS = [
-      { id: 1, nome: "Sandra Borges Cardoso", desc: "57 anos • Aposentada", arquivo: "Audios/audio-01.mp4", resumo: "Entrevista 01 - Sandra Borges Cardoso (57 anos, Aposentada)." },
-      { id: 2, nome: "Margarida", desc: "69 anos • Do lar", arquivo: "Audios/audio-02.mp4", resumo: "Entrevista 02 - Margarida (69 anos, Do lar)." },
-      { id: 3, nome: "Maria Francisca", desc: "75 anos • Feirante", arquivo: "Audios/audio-03.mp4", resumo: "Entrevista 03 - Maria Francisca (75 anos, Feirante)." },
-      { id: 4, nome: "Gabriel Vinícius Silva Maganha", desc: "37 anos • Instrutor no SENAI", arquivo: "Audios/audio-04.mp4", resumo: "Entrevista 04 - Gabriel Vinícius Silva Maganha (37 anos, Instrutor no SENAI)." },
-      { id: 5, nome: "Fernanda", desc: "46 anos • Analista", arquivo: "Audios/audio-05.mp4", resumo: "Entrevista 05 - Fernanda (46 anos, Analista)." },
-      { id: 6, nome: "Inês", desc: "80 anos • Aposentada", arquivo: "Audios/audio-06.mp4", resumo: "Entrevista 06 - Inês (80 anos, Aposentada)." },
-      { id: 7, nome: "Maicon", desc: "32 anos • Serralheiro", arquivo: "Audios/audio-07.mp4", resumo: "Entrevista 07 - Maicon (32 anos, Serralheiro)." },
-      { id: 8, nome: "Carlos", desc: "21 anos • Mecânico automotivo", arquivo: "Audios/audio-08.mp4", resumo: "Entrevista 08 - Carlos (21 anos, Mecânico automotivo)." },
-      { id: 9, nome: "Maiara", desc: "34 anos • Advogada", arquivo: "Audios/audio-09.mp4", resumo: "Entrevista 09 - Maiara (34 anos, Advogada)." },
-      { id: 10, nome: "Artur", desc: "38 anos • Engenheiro de software", arquivo: "Audios/audio-10.mp4", resumo: "Entrevista 10 - Artur (38 anos, Engenheiro de software)." },
-      { id: 11, nome: "Sofia", desc: "11 anos • Estudante", arquivo: "Audios/audio-11.mp4", resumo: "Entrevista 11 - Sofia (11 anos, Estudante)." },
-      { id: 12, nome: "Bruno", desc: "32 anos • Gerente de operações", arquivo: "Audios/audio-12.mp4", resumo: "Entrevista 12 - Bruno (32 anos, Gerente de operações)." },
-      { id: 13, nome: "Helena", desc: "27 anos • Auxiliar de serviços gerais", arquivo: "Audios/audio-13.mp4", resumo: "Entrevista 13 - Helena (27 anos, Auxiliar de serviços gerais)." },
-      { id: 14, nome: "Caroline", desc: "26 anos • Do lar", arquivo: "Audios/audio-14.mp4", resumo: "Entrevista 14 - Caroline (26 anos, Do lar)." },
-      { id: 15, nome: "Washington", desc: "30 anos • Analista fiscal", arquivo: "Audios/audio-15.mp4", resumo: "Entrevista 15 - Washington (30 anos, Analista fiscal)." },
-      { id: 16, nome: "Ana Luiza", desc: "18 anos • Auxiliar pedagógica", arquivo: "Audios/audio-16.mp4", resumo: "Entrevista 16 - Ana Luiza (18 anos, Auxiliar pedagógica)." },
-      { id: 17, nome: "Kevin", desc: "45 anos • Trabalha em fábrica", arquivo: "Audios/audio-17.mp4", resumo: "Entrevista 17 - Kevin (45 anos, Trabalha em fábrica)." },
-      { id: 18, nome: "Sabrina", desc: "20 anos • Recepcionista", arquivo: "Audios/audio-18.mp4", resumo: "Entrevista 18 - Sabrina (20 anos, Recepcionista)." },
-      { id: 19, nome: "Lívia", desc: "22 anos • Assistente social", arquivo: "Audios/audio-19.mp4", resumo: "Entrevista 19 - Lívia (22 anos, Assistente social)." },
-      { id: 20, nome: "Laura Barbosa", desc: "28 anos • Professora", arquivo: "Audios/audio-20.mp4", resumo: "Entrevista 20 - Laura Barbosa (28 anos, Professora)." }
+      { id: 1, nome: "Margarida", desc: "69 anos • Do lar", arquivo: "Audios/audio-01.mp4", resumo: "Entrevista 01 - Margarida (69 anos, Do lar)." },
+      { id: 2, nome: "Maria Francisca", desc: "75 anos • Feirante", arquivo: "Audios/audio-02.mp4", resumo: "Entrevista 02 - Maria Francisca (75 anos, Feirante)." },
+      { id: 3, nome: "Gabriel Vinícius Silva Maganha", desc: "37 anos • Instrutor no SENAI", arquivo: "Audios/audio-03.mp4", resumo: "Entrevista 03 - Gabriel Vinícius Silva Maganha (37 anos, Instrutor no SENAI)." },
+      { id: 4, nome: "Fernanda", desc: "46 anos • Analista", arquivo: "Audios/audio-04.mp4", resumo: "Entrevista 04 - Fernanda (46 anos, Analista)." },
+      { id: 5, nome: "Inês", desc: "80 anos • Aposentada", arquivo: "Audios/audio-05.mp4", resumo: "Entrevista 05 - Inês (80 anos, Aposentada)." },
+      { id: 6, nome: "Maicon", desc: "32 anos • Serralheiro", arquivo: "Audios/audio-06.mp4", resumo: "Entrevista 06 - Maicon (32 anos, Serralheiro)." },
+      { id: 7, nome: "Carlos", desc: "21 anos • Mecânico automotivo", arquivo: "Audios/audio-07.mp4", resumo: "Entrevista 07 - Carlos (21 anos, Mecânico automotivo)." },
+      { id: 8, nome: "Maiara", desc: "34 anos • Advogada", arquivo: "Audios/audio-08.mp4", resumo: "Entrevista 08 - Maiara (34 anos, Advogada)." },
+      { id: 9, nome: "Artur", desc: "38 anos • Engenheiro de software", arquivo: "Audios/audio-09.mp4", resumo: "Entrevista 09 - Artur (38 anos, Engenheiro de software)." },
+      { id: 10, nome: "Sandra Borges Cardoso", desc: "57 anos • Aposentada", arquivo: "Audios/audio-10.mp4", resumo: "Entrevista 10 - Sandra Borges Cardoso (57 anos, Aposentada)." },
+      { id: 11, nome: "Bruno", desc: "32 anos • Gerente de operações", arquivo: "Audios/audio-11.mp4", resumo: "Entrevista 11 - Bruno (32 anos, Gerente de operações)." },
+      { id: 12, nome: "Hélio", desc: "27 anos • Auxiliar de serviços gerais", arquivo: "Audios/audio-12.mp4", resumo: "Entrevista 12 - Hélio (27 anos, Auxiliar de serviços gerais)." },
+      { id: 13, nome: "Caroline", desc: "26 anos", arquivo: "Audios/audio-13.mp4", resumo: "Entrevista 13 - Caroline (26 anos)." },
+      { id: 14, nome: "Washington", desc: "30 anos • Analista fiscal", arquivo: "Audios/audio-14.mp4", resumo: "Entrevista 14 - Washington (30 anos, Analista fiscal)." },
+      { id: 15, nome: "Ana Luiza", desc: "18 anos • Auxiliar pedagógica", arquivo: "Audios/audio-15.mp4", resumo: "Entrevista 15 - Ana Luiza (18 anos, Auxiliar pedagógica)." },
+      { id: 16, nome: "Kevin", desc: "45 anos • Trabalha em fábrica", arquivo: "Audios/audio-16.mp4", resumo: "Entrevista 16 - Kevin (45 anos, Trabalha em fábrica)." },
+      { id: 17, nome: "Sabrina", desc: "20 anos • Recepcionista", arquivo: "Audios/audio-17.mp4", resumo: "Entrevista 17 - Sabrina (20 anos, Recepcionista)." },
+      { id: 18, nome: "Lívia", desc: "22 anos • Assistente social", arquivo: "Audios/audio-18.mp4", resumo: "Entrevista 18 - Lívia (22 anos, Assistente social)." },
+      { id: 19, nome: "Laura Barbosa", desc: "28 anos • Professora", arquivo: "Audios/audio-19.mp4", resumo: "Entrevista 19 - Laura Barbosa (28 anos, Professora)." },
+      { id: 20, nome: "Sofia", desc: "11 anos • Estudante", arquivo: "Audios/audio-20.mp4", resumo: "Entrevista 20 - Sofia (11 anos, Estudante)." }
     ];
 
     const listEl = document.getElementById("audioList");
